@@ -18,49 +18,76 @@ export async function GET() {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const [subscriptions, cards, paymentHistory, notificationLogs, settings] =
-    await Promise.all([
-      fetchAllRows((from, to) =>
-        supabase
-          .from("subscriptions")
-          .select("*")
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-      ),
-      fetchAllRows((from, to) =>
-        supabase
-          .from("cards")
-          .select("*")
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-      ),
-      fetchAllRows((from, to) =>
-        supabase
-          .from("payment_history")
-          .select("*")
-          .order("billed_on", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-      ),
-      fetchAllRows((from, to) =>
-        supabase
-          .from("notification_logs")
-          .select("*")
-          .order("sent_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-      ),
-      supabase.from("settings").select("*").maybeSingle(),
-    ]);
+  const [
+    subscriptions,
+    cards,
+    paymentHistory,
+    notificationLogs,
+    settings,
+    expenses,
+    expenseReminderLogs,
+  ] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from("subscriptions")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("cards")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("payment_history")
+        .select("*")
+        .order("billed_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("notification_logs")
+        .select("*")
+        .order("sent_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    supabase.from("settings").select("*").maybeSingle(),
+    // 家計簿（requirements.md F-12・F-14）
+    fetchAllRows((from, to) =>
+      supabase
+        .from("expenses")
+        .select("*")
+        .order("spent_on", { ascending: true })
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("expense_reminder_logs")
+        .select("*")
+        .order("target_date", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+  ]);
 
   const queryError =
     subscriptions.error ||
     cards.error ||
     paymentHistory.error ||
     notificationLogs.error ||
-    settings.error;
+    settings.error ||
+    expenses.error ||
+    expenseReminderLogs.error;
   if (queryError) {
     console.error("[export/json]", queryError);
     return new Response("Internal Server Error", { status: 500 });
@@ -74,6 +101,8 @@ export async function GET() {
       payment_history: paymentHistory.data,
       notification_logs: notificationLogs.data,
       settings: settings.data,
+      expenses: expenses.data,
+      expense_reminder_logs: expenseReminderLogs.data,
       // settings.notify_emailがnullの場合、design.md 3章によりauth.users.emailが
       // 実際の通知先になる。JSON単体で設定を再現できるよう実効値も含める
       effective_notify_email: settings.data?.notify_email ?? user.email ?? null,
