@@ -47,15 +47,18 @@ export default async function SettingsPage() {
         <div>
           <h2 className="text-sm font-medium">データのエクスポート</h2>
           <p className="text-sm text-muted-foreground">
-            登録しているサブスクのデータをいつでも手元に取り出せます。
+            登録しているサブスクと家計簿のデータをいつでも手元に取り出せます（JSONは全データ）。
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <a href="/api/export/json">JSONでエクスポート</a>
           </Button>
           <Button asChild variant="outline">
-            <a href="/api/export/csv">CSVでエクスポート</a>
+            <a href="/api/export/csv">サブスクをCSVで</a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/api/export/expenses-csv">家計簿をCSVで</a>
           </Button>
         </div>
       </section>
