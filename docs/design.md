@@ -28,7 +28,8 @@
 
 - Vercel Hobby の Cron は**1日1回まで／UTCのみ／指定時刻から1時間以内のズレが許容**。失敗しても再実行されない。
   → 通知は日次バッチ1回（`0 23 * * *` UTC = JST 翌8:00頃）。時刻でなく日付単位のロジックにする。
-- Resend 無料枠は 100通/日。該当分は1通に集約するため問題にならない。
+  → Cronジョブ自体はプロジェクトあたり100件まで登録できる（各ジョブが1日1回まで）。家計簿リマインド（§6.1）は2つ目のCron（`0 12 * * *` UTC = JST 21:00頃）として独立させる。
+- Resend 無料枠は 100通/日。該当分は1通に集約するため問題にならない。家計簿リマインドもONのユーザー1人あたり1日1通。
 - Supabase 無料プロジェクトは**7日間アクセスがないと自動停止**する。日次バッチがキープアライブを兼ねる。
 - Supabase内蔵メールは無料枠2通/時のため、**ResendをカスタムSMTPとして設定**する（Auth → Email Settings）。
 - タイムゾーンは JST固定。DBは `date` 型。「JSTの今日」を返す処理は1箇所に閉じ込め、ここだけテストを書く。
@@ -124,7 +125,32 @@
 | user_id | uuid | PK。`auth.users.id` 参照 |
 | notify_email | text | 通知先。nullなら `auth.users.email` |
 | notify_days | int[] | 何日前に通知するか（初期値 `{3,1}`）。`0`は当日 |
+| expense_reminder_enabled | boolean | 家計簿リマインド（F-14）のON/OFF。初期値 `false` |
 | updated_at | timestamptz | |
+
+### expenses（家計簿、F-12）
+
+| カラム | 型 | 備考 |
+|---|---|---|
+| id | uuid | PK |
+| user_id | uuid | FK（`auth.users`、削除時cascade） |
+| spent_on | date | 支出日（JST）。2000-01-01以降 |
+| amount | int | 円。1〜100,000,000 |
+| memo | text | 任意。上限200文字 |
+| created_at / updated_at | timestamptz | |
+
+`(user_id, spent_on)` にインデックス。RLSは他テーブルと同じく `auth.uid() = user_id` の4ポリシー。件数上限トリガー（1ユーザー20,000件）を付ける。カテゴリ列は持たない（requirements.md 4.2）。
+
+### expense_reminder_logs（家計簿リマインド送信記録、F-14）
+
+| カラム | 型 | 備考 |
+|---|---|---|
+| id | uuid | PK |
+| user_id | uuid | FK（`auth.users`、削除時cascade） |
+| target_date | date | リマインド対象日（JST） |
+| sent_at | timestamptz | |
+
+`(user_id, target_date)` にユニーク制約。Cronの重複呼び出しでも二重送信しない（`notification_logs` と同じ考え方）。書き込みはservice_roleのみ、RLSは自分の行の参照のみ許可。
 
 ### 月額換算のルール
 
@@ -148,7 +174,8 @@ Route Handlerは以下2用途のみに限定する。
 | 用途 | パス（案） | 理由 |
 |---|---|---|
 | 日次バッチ | `/api/cron/daily` | Vercel Cronから叩く必要があり、Server Actionsでは呼べない |
-| エクスポート | `/api/export/json`, `/api/export/csv` | ブラウザのファイルダウンロードとして扱いたく、Server Actionsのレスポンスより素直 |
+| 家計簿リマインド | `/api/cron/expense-reminder` | 同上（21時のCron、§6.1） |
+| エクスポート | `/api/export/json`, `/api/export/csv`, `/api/export/expenses-csv` | ブラウザのファイルダウンロードとして扱いたく、Server Actionsのレスポンスより素直 |
 
 ### エンドポイントの保護
 
@@ -161,7 +188,7 @@ if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
 }
 ```
 
-`/api/export/json`・`/api/export/csv`はCronと異なりブラウザから呼ばれるため、Supabaseのセッション（Cookie）を検証し、未ログイン時は401を返す。CRON_SECRETの検証対象は`/api/cron/daily`のみ。
+`/api/export/json`・`/api/export/csv`はCronと異なりブラウザから呼ばれるため、Supabaseのセッション（Cookie）を検証し、未ログイン時は401を返す。CRON_SECRETの検証対象は`/api/cron/*`（`daily`・`expense-reminder`）。
 
 > Vercel公式ドキュメント上も「Cronの呼び出しは稀に重複しうる（best-effort delivery）」と明記されており、§6で採用した冪等な設計（`notification_logs`のユニーク制約・繰り越しのwhileループ）は、この重複呼び出しに対する備えとしても機能する。
 
@@ -177,6 +204,8 @@ if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
 | `createCard` | カードの新規作成 |
 | `updateCard` | カード名のリネーム |
 | `deleteCard` | カードの削除（設定画面のカード管理UIから） |
+| `createExpense` / `updateExpense` / `deleteExpense` | F-12（家計簿） |
+| `updateExpenseReminder` | F-14（家計簿リマインドのON/OFF） |
 
 一覧・グラフ用のデータ取得はServer Component側で直接Supabaseクエリを呼ぶ（Server Actionsは書き込み系のみ）。
 
@@ -220,6 +249,19 @@ Vercel Cronは実行が失敗しても再実行されない。条件を「残り
 - 減らした場合も、送信済みの通知は取り消さない
 - 空配列（通知しない）も許可する。ただしバッチ自体は毎日走らせる（休止対策）
 
+### 6.1 家計簿リマインド（F-14）
+
+```
+日次実行（JST 21:00頃、/api/cron/expense-reminder）:
+  1. settings.expense_reminder_enabled = true のユーザーを取得
+  2. expense_reminder_logs に (user_id, target_date=today) があるユーザーを除外
+  3. 宛先（notify_email、なければ auth.users.email）へ入力画面へのリンクを1通送信
+  4. 送信成功時のみ expense_reminder_logs に記録（失敗分は記録しない）
+```
+
+- 「1日の終わり」の通知なので、翌日の追いつき送信はしない（前日分の催促は送らない）
+- メールにはHTMLフォームを埋め込まない。メールアプリの多くはフォーム送信をブロックし、認証も通らないため。入力は必ずアプリの画面（Server Actions）から行う
+
 ---
 
 ## 7. 通知メールの仕様
@@ -232,6 +274,13 @@ Vercel Cronは実行が失敗しても再実行されない。条件を「残り
 | 集約 | 同日に該当が複数あれば1通にまとめる |
 
 合計金額はメールに載せない（把握したくなればアプリを開く動線を残す）。
+
+### 家計簿リマインド
+
+| 項目 | 内容 |
+|---|---|
+| 件名 | `【家計簿】11/28 の支出を記録しましょう` |
+| 本文 | プレーンテキスト。`{APP_URL}/expenses?date=YYYY-MM-DD`（開くと当日の日付入りの入力フォームが表示される）と、設定画面でOFFにできる旨 |
 
 ---
 
@@ -246,6 +295,15 @@ Vercel Cronは実行が失敗しても再実行されない。条件を「残り
 
 蓄積コストがほぼゼロなため、グラフUIの要否に関わらず記録は初回リリースから開始する。
 
+### 支出推移グラフ（F-13）
+
+| 項目 | 内容 |
+|---|---|
+| 種類 | 折れ線グラフ1本（Recharts）。「日別／月別」を切り替えて表示し、同時に2本は描かない |
+| 日別 | 選択中の月の各日の支出合計。支出のない日は0円 |
+| 月別 | 最初に支出を記録した月から今月までの月別合計。支出のない月は0円 |
+| 配置 | 家計簿画面（`/expenses`）に置く |
+
 ---
 
 ## 9. 画面・コンポーネント設計
@@ -258,26 +316,34 @@ app/
     login/page.tsx             # ログイン画面（→ /auth/login）
     signup/page.tsx            # 新規登録画面（→ /auth/signup）
   page.tsx                     # 一覧（トップ）＝合計金額・グラフ・一覧・追加/編集モーダル
-  settings/page.tsx            # 設定（通知設定・カード管理・エクスポート導線）
+  settings/page.tsx            # 設定（通知設定・家計簿リマインド・カード管理・エクスポート導線）
+  expenses/page.tsx            # 家計簿＝月切替・月合計・グラフ・支出一覧・追加/編集モーダル（?month=YYYY-MM, ?date=YYYY-MM-DD）
   api/
     cron/daily/route.ts         # 日次バッチ
+    cron/expense-reminder/route.ts  # 家計簿リマインド（21時）
     export/json/route.ts
     export/csv/route.ts
+    export/expenses-csv/route.ts
 actions/
   subscriptions.ts              # createSubscription / updateSubscription / cancelSubscription / deleteSubscription
   cards.ts                      # createCard / updateCard / deleteCard
-  settings.ts                   # updateSettings
+  settings.ts                   # updateSettings / updateExpenseReminder
+  expenses.ts                   # createExpense / updateExpense / deleteExpense
 lib/
   supabase/
     server.ts                   # RLS前提のサーバークライアント（Cookie経由）
     admin.ts                    # service_roleクライアント（cron専用）
   date.ts                       # 「JSTの今日」を返す処理（§2で1箇所に閉じ込めると決めた部分）
   billing.ts                    # 月額換算・周期計算・繰り越しロジック
+  expenses.ts                   # 支出の日別・月別集計
 components/
   SubscriptionList.tsx
   SubscriptionFormModal.tsx
   PaymentChart.tsx
   CardSelect.tsx
+  ExpensesPage.tsx
+  ExpenseFormModal.tsx
+  ExpenseChart.tsx
 ```
 
 ### フォームの表示方式
@@ -352,6 +418,14 @@ Server Actionsは直接呼び出せてしまう（§5・RLSの議論と同じ構
 | notify_email | 任意。未入力時は`auth.users.email`を使用。入力時はメール形式を検証 |
 | notify_days | チェックボックス（14/7/3/1/当日）＋任意の日数入力（0〜365の整数）。重複は保存時に除去 |
 | カード名 | 必須。1〜50文字。同名重複はDBのユニーク制約（§4）でエラーにする |
+
+### 支出（家計簿）登録・編集フォーム
+
+| 項目 | ルール |
+|---|---|
+| spent_on | 必須。有効な日付。2000-01-01以降、JSTの今日まで（未来日は不可） |
+| amount | 必須。整数。1〜100,000,000円 |
+| memo | 任意。上限200文字 |
 
 ### ログイン・新規登録画面
 

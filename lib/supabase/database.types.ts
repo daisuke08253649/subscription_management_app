@@ -30,6 +30,7 @@ export type Database = {
           name: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -44,6 +45,59 @@ export type Database = {
         };
         Relationships: [];
       };
+      expense_reminder_logs: {
+        Row: {
+          id: string;
+          sent_at: string;
+          target_date: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          sent_at?: string;
+          target_date: string;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          sent_at?: string;
+          target_date?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      expenses: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          memo: string | null;
+          spent_on: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          memo?: string | null;
+          spent_on: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          memo?: string | null;
+          spent_on?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       notification_logs: {
         Row: {
           id: string;
@@ -52,6 +106,7 @@ export type Database = {
           subscription_id: string;
           target_date: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           kind: number;
@@ -84,6 +139,7 @@ export type Database = {
           id: string;
           subscription_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           billed_on: string;
@@ -110,18 +166,22 @@ export type Database = {
       };
       settings: {
         Row: {
+          expense_reminder_enabled: boolean;
           notify_days: number[];
           notify_email: string | null;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
+          expense_reminder_enabled?: boolean;
           notify_days?: number[];
           notify_email?: string | null;
           updated_at?: string;
           user_id: string;
         };
         Update: {
+          expense_reminder_enabled?: boolean;
           notify_days?: number[];
           notify_email?: string | null;
           updated_at?: string;
@@ -147,6 +207,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           billing_anchor_day: number;
@@ -316,8 +377,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -339,8 +399,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -362,8 +421,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -377,8 +435,7 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
