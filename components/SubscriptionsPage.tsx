@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { logout } from "@/actions/auth";
+import { AppHeader } from "@/components/AppHeader";
 import {
   SubscriptionList,
   type SubscriptionWithCard,
@@ -17,7 +16,6 @@ import type { Tables } from "@/lib/supabase/database.types";
 interface SubscriptionsPageProps {
   subscriptions: SubscriptionWithCard[];
   cards: Pick<Tables<"cards">, "id" | "name">[];
-  userEmail?: string;
   monthlyTotal: number;
   yearlyTotal: number;
   monthlyPayments: MonthlyPayment[];
@@ -31,7 +29,6 @@ type ModalState =
 export function SubscriptionsPage({
   subscriptions,
   cards,
-  userEmail,
   monthlyTotal,
   yearlyTotal,
   monthlyPayments,
@@ -46,25 +43,7 @@ export function SubscriptionsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="font-heading text-lg font-medium">サブスク管理</h1>
-          <p className="text-sm text-muted-foreground">{userEmail}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/expenses">家計簿</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/settings">設定</Link>
-          </Button>
-          <form action={logout}>
-            <Button type="submit" variant="outline" size="sm">
-              ログアウト
-            </Button>
-          </form>
-        </div>
-      </header>
+      <AppHeader active="subscriptions" />
 
       <SubscriptionTotals monthlyTotal={monthlyTotal} yearlyTotal={yearlyTotal} />
 
