@@ -53,6 +53,9 @@ export function SubscriptionsPage({
         </div>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
+            <Link href="/expenses">家計簿</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
             <Link href="/settings">設定</Link>
           </Button>
           <form action={logout}>
