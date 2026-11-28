@@ -244,23 +244,16 @@ async function sendDueNotifications(admin: AdminClient, today: string) {
     return;
   }
 
-  // 宛先アドレスごとに集約する。通知先を悪用して同じアドレスへ多数のメールを
-  // 送らせる攻撃（複数アカウントのnotify_emailを同じ被害者にする）でも、
-  // 1回のバッチで1アドレスにつき1通に抑える
+  // 宛先アドレスごとに集約し、1回のバッチで1アドレスにつき1通に抑える
+  // （同じアドレスで複数アカウントがある場合でも通知が分散しないようにする）
   const recipients = new Map<string, DueNotification[]>();
-  // 通知先を明示していない利用者のauth.users.emailは、利用者ごとに問い合わせず
-  // 管理APIの一覧取得（1回で最大1000件）でまとめて取得する。利用者数に比例した
-  // 待ち時間で、最初のメールを送る前にタイムアウトするのを防ぐ
-  const needAuthEmail = new Set(
-    [...dueByUser.keys()].filter(
-      (userId) => !settingsByUser.get(userId)?.notify_email,
-    ),
-  );
-  const authEmails = await loadAuthEmails(admin, needAuthEmail);
+  // 宛先は常にauth.users.email（Issue #18: 任意の通知先は設定できない）。
+  // 利用者ごとに問い合わせず管理APIの一覧取得（1回で最大1000件）でまとめて取得し、
+  // 利用者数に比例した待ち時間で最初のメールを送る前にタイムアウトするのを防ぐ
+  const authEmails = await loadAuthEmails(admin, new Set(dueByUser.keys()));
 
   for (const [userId, items] of dueByUser) {
-    const email =
-      settingsByUser.get(userId)?.notify_email || authEmails.get(userId);
+    const email = authEmails.get(userId);
     if (!email) {
       console.error(`[cron/daily] could not resolve email for user ${userId}`);
       continue;

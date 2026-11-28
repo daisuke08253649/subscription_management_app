@@ -16,15 +16,15 @@ function presetLabel(day: number): string {
 }
 
 interface NotificationSettingsFormProps {
-  notifyEmail: string | null;
+  /** 通知の宛先（ログイン中のメールアドレス）。表示のみで変更はできない（Issue #18） */
+  userEmail: string | null;
   notifyDays: number[];
 }
 
 export function NotificationSettingsForm({
-  notifyEmail,
+  userEmail,
   notifyDays,
 }: NotificationSettingsFormProps) {
-  const [email, setEmail] = useState(notifyEmail ?? "");
   const [selectedPresets, setSelectedPresets] = useState<Set<number>>(
     () => new Set(notifyDays.filter((d) => (PRESET_DAYS as readonly number[]).includes(d))),
   );
@@ -37,7 +37,6 @@ export function NotificationSettingsForm({
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const emailId = useId();
   const customDayId = useId();
 
   function togglePreset(day: number) {
@@ -67,7 +66,7 @@ export function NotificationSettingsForm({
     }
 
     startTransition(async () => {
-      const result = await updateSettings({ notifyEmail: email, notifyDays: days });
+      const result = await updateSettings({ notifyDays: days });
       if (!result.success) {
         setMessage({ type: "error", text: result.error ?? "保存に失敗しました" });
         return;
@@ -79,17 +78,9 @@ export function NotificationSettingsForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={emailId}>通知先メールアドレス</Label>
-        <Input
-          disabled={isPending}
-          id={emailId}
-          type="email"
-          placeholder="未入力の場合はログイン中のメールアドレスを使用します"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </div>
+      <p className="text-sm text-muted-foreground">
+        通知はログイン中のメールアドレス{userEmail ? `（${userEmail}）` : ""}に送信されます。
+      </p>
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">通知するタイミング</span>

@@ -51,7 +51,7 @@
 | DBアクセス | 画面からの操作はNext.jsのサーバー側（Server Actions）経由のみ |
 | RLS | 全テーブルで有効化し、デフォルト拒否。ポリシーは `auth.uid() = user_id` |
 | バッチの権限 | Vercel Cronは `service_role` キーで実行しRLSをバイパス |
-| 通知先メール | 既定は `auth.users.email`。上書きは `settings.notify_email` |
+| 通知先メール | **常に `auth.users.email`（ログイン中のメールアドレス）**。任意のアドレスへの上書きはできない（Issue #18: 所有確認のない宛先を許すと、アプリの送信元から第三者へメールを送らせられるため）。別のアドレスで受け取りたい場合は、ログイン用メールアドレス自体を変更する（Supabaseが新旧両方のアドレスで確認する） |
 
 **絶対に守ること**
 
@@ -123,7 +123,6 @@
 | カラム | 型 | 備考 |
 |---|---|---|
 | user_id | uuid | PK。`auth.users.id` 参照 |
-| notify_email | text | 通知先。nullなら `auth.users.email` |
 | notify_days | int[] | 何日前に通知するか（初期値 `{3,1}`）。`0`は当日 |
 | expense_reminder_enabled | boolean | 家計簿リマインド（F-14）のON/OFF。初期値 `false` |
 | updated_at | timestamptz | |
@@ -200,7 +199,7 @@ if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
 | `updateSubscription` | F-8 |
 | `cancelSubscription` | F-8（statusを`cancelled`に） |
 | `deleteSubscription` | F-8 |
-| `updateSettings` | 通知先・通知日数の変更 |
+| `updateSettings` | 通知日数の変更 |
 | `createCard` | カードの新規作成 |
 | `updateCard` | カード名のリネーム |
 | `deleteCard` | カードの削除（設定画面のカード管理UIから） |
@@ -256,7 +255,7 @@ Vercel Cronは実行が失敗しても再実行されない。条件を「残り
   1. settings.expense_reminder_enabled = true のユーザーを取得
   2. expense_reminder_logs に (user_id, target_date=today) を先に確保する（ユニーク制約。
      既に送信済み・別のCron呼び出しが確保済みのユーザーはここで除外される）
-  3. 宛先（notify_email、なければ auth.users.email）ごとに集約し、入力画面へのリンクを1通送信
+  3. 宛先（auth.users.email）ごとに集約し、入力画面へのリンクを1通送信
   4. 送信に失敗した分は確保したログを削除する（送信成功分だけが記録に残る）
 ```
 
@@ -419,7 +418,6 @@ Server Actionsは直接呼び出せてしまう（§5・RLSの議論と同じ構
 
 | 項目 | ルール |
 |---|---|
-| notify_email | 任意。未入力時は`auth.users.email`を使用。入力時はメール形式を検証 |
 | notify_days | チェックボックス（14/7/3/1/当日）＋任意の日数入力（0〜365の整数）。重複は保存時に除去 |
 | カード名 | 必須。1〜50文字。同名重複はDBのユニーク制約（§4）でエラーにする |
 

@@ -62,7 +62,7 @@ export function ExpenseReminderSettingsForm({
         </Label>
       </div>
       <p className="text-sm text-muted-foreground">
-        送信先は上の「通知先メールアドレス」（未入力ならログイン中のメールアドレス）です。
+        送信先はログイン中のメールアドレスです。
       </p>
       {message ? (
         <p

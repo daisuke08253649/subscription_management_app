@@ -12,26 +12,17 @@ const UNAUTHORIZED_ERROR = "操作できませんでした";
 const UNEXPECTED_ERROR =
   "エラーが発生しました。時間をおいて再度お試しください";
 
-// design.md 12章: notify_emailは任意。未入力時はauth.users.emailを使う
-const notifyEmailSchema = z
-  .union([
-    z.email({ error: "メールアドレスの形式が正しくありません" }),
-    z.literal(""),
-  ])
-  .optional();
-
 // design.md 12章: 0〜365の整数。重複は保存時に除去する
 const notifyDaysSchema = z
   .array(z.coerce.number().int().min(0).max(365))
   .max(366);
 
+// 通知先はログイン中のメールアドレス（auth.users.email）に固定し、変更できない（Issue #18）
 export interface UpdateSettingsInput {
-  notifyEmail: string;
   notifyDays: number[];
 }
 
 const inputSchema = z.object({
-  notifyEmail: notifyEmailSchema,
   notifyDays: notifyDaysSchema,
 });
 
@@ -41,16 +32,8 @@ export async function updateSettings(
   // Server Actionは直接呼び出せるため、引数の形そのものもここで検証する
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return {
-      success: false,
-      error:
-        issue.path[0] === "notifyEmail"
-          ? issue.message
-          : "通知日数の指定が正しくありません",
-    };
+    return { success: false, error: "通知日数の指定が正しくありません" };
   }
-  const emailParsed = { data: parsed.data.notifyEmail };
   const daysParsed = { data: parsed.data.notifyDays };
 
   try {
@@ -65,7 +48,6 @@ export async function updateSettings(
     const { error } = await supabase
       .from("settings")
       .update({
-        notify_email: emailParsed.data ? emailParsed.data : null,
         notify_days: [...new Set(daysParsed.data)].sort((a, b) => a - b),
       })
       .eq("user_id", user.id)
