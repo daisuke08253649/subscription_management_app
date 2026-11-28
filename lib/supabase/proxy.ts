@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/redirect";
 
 /**
  * Server Componentはcookieを書き込めないため、Proxy（Next.js 16でのmiddleware改称）で
@@ -51,13 +52,19 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isAuthPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
+    url.search = "";
+    // ログイン後に元の画面へ戻す（例: 家計簿リマインドの /expenses?date=...）
+    const next = safeNextPath(`${pathname}${request.nextUrl.search}`);
+    if (next !== "/") {
+      url.searchParams.set("next", next);
+    }
     return NextResponse.redirect(url);
   }
 
   if (user && isAuthEntryPath) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
+    // ログイン済みで ?next= 付きのログイン画面を開いた場合も、戻り先へ送る
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    return NextResponse.redirect(new URL(next, request.url));
   }
 
   return supabaseResponse;

@@ -1,4 +1,5 @@
 import { LoginForm } from "@/components/auth/login-form";
+import { safeNextPath } from "@/lib/redirect";
 import { isSignupEnabled } from "@/lib/signup";
 
 export default async function LoginPage(props: PageProps<"/auth/login">) {
@@ -12,6 +13,7 @@ export default async function LoginPage(props: PageProps<"/auth/login">) {
     <LoginForm
       initialError={initialError}
       signupEnabled={isSignupEnabled()}
+      next={safeNextPath(searchParams.next)}
     />
   );
 }
