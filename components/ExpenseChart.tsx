@@ -132,7 +132,13 @@ export function ExpenseChart({
               type="linear"
               stroke="var(--color-total)"
               strokeWidth={2}
-              dot={mode === "monthly" ? { r: 3, fill: "var(--color-total)" } : false}
+              // 日別は点が多いため線のみ。ただし月初（今日までで1日分しかない）は
+              // 線分にならず何も見えなくなるため、点が1つのときは常に点を描く
+              dot={
+                mode === "monthly" || points.length === 1
+                  ? { r: 3, fill: "var(--color-total)" }
+                  : false
+              }
               isAnimationActive={false}
             />
           </LineChart>
