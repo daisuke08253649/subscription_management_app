@@ -3,6 +3,7 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { safeNextPath } from "@/lib/redirect";
 import { isSignupEnabled } from "@/lib/signup";
 import { createClient } from "@/lib/supabase/server";
 
@@ -108,7 +109,8 @@ export async function login(
     return failure;
   }
 
-  redirect("/");
+  // 未ログインで開いた画面（proxyが付けた ?next=）へ戻す。外部URLは safeNextPath が "/" にする
+  redirect(safeNextPath(formData.get("next")));
 }
 
 export async function signup(

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardManagement } from "@/components/CardManagement";
+import { ExpenseReminderSettingsForm } from "@/components/ExpenseReminderSettingsForm";
 import { NotificationSettingsForm } from "@/components/NotificationSettingsForm";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
@@ -68,6 +69,13 @@ export default async function SettingsPage() {
         <NotificationSettingsForm
           notifyEmail={settingsResult.data?.notify_email ?? null}
           notifyDays={settingsResult.data?.notify_days ?? []}
+        />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium">家計簿リマインド</h2>
+        <ExpenseReminderSettingsForm
+          enabled={settingsResult.data?.expense_reminder_enabled ?? false}
         />
       </section>
 

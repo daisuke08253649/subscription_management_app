@@ -19,9 +19,12 @@ const initialState: AuthActionState = { success: false };
 export function LoginForm({
   initialError,
   signupEnabled,
+  next,
 }: {
   initialError?: string;
   signupEnabled: boolean;
+  /** ログイン後の戻り先（検証済みのパス） */
+  next: string;
 }) {
   const [state, formAction, isPending] = useActionState(login, initialState);
   const error = state.error ?? initialError;
@@ -35,6 +38,7 @@ export function LoginForm({
         </CardDescription>
       </CardHeader>
       <form action={formAction}>
+        <input type="hidden" name="next" value={next} />
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">メールアドレス</Label>

@@ -254,10 +254,14 @@ Vercel Cronは実行が失敗しても再実行されない。条件を「残り
 ```
 日次実行（JST 21:00頃、/api/cron/expense-reminder）:
   1. settings.expense_reminder_enabled = true のユーザーを取得
-  2. expense_reminder_logs に (user_id, target_date=today) があるユーザーを除外
-  3. 宛先（notify_email、なければ auth.users.email）へ入力画面へのリンクを1通送信
-  4. 送信成功時のみ expense_reminder_logs に記録（失敗分は記録しない）
+  2. expense_reminder_logs に (user_id, target_date=today) を先に確保する（ユニーク制約。
+     既に送信済み・別のCron呼び出しが確保済みのユーザーはここで除外される）
+  3. 宛先（notify_email、なければ auth.users.email）ごとに集約し、入力画面へのリンクを1通送信
+  4. 送信に失敗した分は確保したログを削除する（送信成功分だけが記録に残る）
 ```
+
+- ログを送信「前」に確保するのは、Cronの重複呼び出し（§5）が同時に走っても二重送信しないため
+- 本文には利用者の入力（サービス名など）を一切含めない。通知先の悪用（Issue #18）でも、攻撃者が制御できる文面を第三者へ送れないようにする
 
 - 「1日の終わり」の通知なので、翌日の追いつき送信はしない（前日分の催促は送らない）
 - メールにはHTMLフォームを埋め込まない。メールアプリの多くはフォーム送信をブロックし、認証も通らないため。入力は必ずアプリの画面（Server Actions）から行う
