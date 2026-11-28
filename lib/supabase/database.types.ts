@@ -168,7 +168,6 @@ export type Database = {
         Row: {
           expense_reminder_enabled: boolean;
           notify_days: number[];
-          notify_email: string | null;
           updated_at: string;
           user_id: string;
         };
@@ -176,14 +175,12 @@ export type Database = {
         Insert: {
           expense_reminder_enabled?: boolean;
           notify_days?: number[];
-          notify_email?: string | null;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           expense_reminder_enabled?: boolean;
           notify_days?: number[];
-          notify_email?: string | null;
           updated_at?: string;
           user_id?: string;
         };

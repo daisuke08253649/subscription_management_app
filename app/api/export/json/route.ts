@@ -103,9 +103,9 @@ export async function GET() {
       settings: settings.data,
       expenses: expenses.data,
       expense_reminder_logs: expenseReminderLogs.data,
-      // settings.notify_emailがnullの場合、design.md 3章によりauth.users.emailが
-      // 実際の通知先になる。JSON単体で設定を再現できるよう実効値も含める
-      effective_notify_email: settings.data?.notify_email ?? user.email ?? null,
+      // 通知・リマインドの宛先はauth.users.email（design.md 3章、Issue #18）。
+      // JSON単体で設定を再現できるよう実際の宛先も含める
+      effective_notify_email: user.email ?? null,
     },
     null,
     2,

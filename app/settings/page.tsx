@@ -67,7 +67,7 @@ export default async function SettingsPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">通知設定</h2>
         <NotificationSettingsForm
-          notifyEmail={settingsResult.data?.notify_email ?? null}
+          userEmail={user?.email ?? null}
           notifyDays={settingsResult.data?.notify_days ?? []}
         />
       </section>

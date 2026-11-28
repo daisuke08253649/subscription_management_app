@@ -45,7 +45,7 @@ async function sendExpenseReminders(admin: AdminClient, today: string) {
   const settingsResult = await fetchAllRows((from, to) =>
     admin
       .from("settings")
-      .select("user_id, notify_email")
+      .select("user_id")
       .eq("expense_reminder_enabled", true)
       .order("user_id", { ascending: true })
       .range(from, to),
@@ -78,17 +78,17 @@ async function sendExpenseReminders(admin: AdminClient, today: string) {
   const claimedIds = new Set(claimed.map((row) => row.user_id));
   const settings = settingsResult.data.filter((s) => claimedIds.has(s.user_id));
 
+  // 宛先は常にauth.users.email（Issue #18: 任意の通知先は設定できない）
   const authEmails = await loadAuthEmails(
     admin,
-    new Set(settings.filter((s) => !s.notify_email).map((s) => s.user_id)),
+    new Set(settings.map((s) => s.user_id)),
   );
 
-  // 宛先アドレスごとに集約し、1アドレスにつき1日1通に抑える（通知先の悪用で
-  // 複数アカウントから同じ相手へ送らせる攻撃への対策。Issue #18）
+  // 宛先アドレスごとに集約し、1アドレスにつき1日1通に抑える
   const usersByRecipient = new Map<string, { email: string; userIds: string[] }>();
   const unresolved: string[] = [];
   for (const s of settings) {
-    const email = s.notify_email || authEmails.get(s.user_id);
+    const email = authEmails.get(s.user_id);
     if (!email) {
       console.error(
         `[cron/expense-reminder] could not resolve email for user ${s.user_id}`,
