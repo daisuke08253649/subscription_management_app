@@ -7,9 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 export default async function Home(props: PageProps<"/">) {
   const searchParams = await props.searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const [subscriptionsResult, cardsResult, paymentsResult] = await Promise.all([
     supabase
@@ -74,7 +71,6 @@ export default async function Home(props: PageProps<"/">) {
       <SubscriptionsPage
         subscriptions={subscriptionsResult.data ?? []}
         cards={cardsResult.data ?? []}
-        userEmail={user?.email}
         monthlyTotal={totals.monthlyTotal}
         yearlyTotal={totals.yearlyTotal}
         monthlyPayments={monthlyPayments}

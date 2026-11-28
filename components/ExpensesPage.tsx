@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { AppHeader } from "@/components/AppHeader";
 import { useRouter } from "next/navigation";
 import { deleteExpense } from "@/actions/expenses";
 import { ExpenseChart } from "@/components/ExpenseChart";
@@ -114,15 +115,7 @@ export function ExpensesPage({
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <header>
-        <Link
-          href="/"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← 一覧に戻る
-        </Link>
-        <h1 className="font-heading text-lg font-medium">家計簿</h1>
-      </header>
+      <AppHeader active="expenses" />
 
       <div className="flex items-center justify-between">
         <Button asChild variant="outline" size="sm">
