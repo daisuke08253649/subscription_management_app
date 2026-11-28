@@ -82,3 +82,44 @@ export async function updateSettings(
     return { success: false, error: UNEXPECTED_ERROR };
   }
 }
+
+// requirements.md F-14: 家計簿リマインド（毎日21時ごろのメール）のON/OFF
+const expenseReminderSchema = z.boolean({
+  error: "設定の値が正しくありません",
+});
+
+export async function updateExpenseReminder(
+  enabled: boolean,
+): Promise<SettingsActionState> {
+  // Server Actionは直接呼び出せるため、引数の型もここで検証する
+  const parsed = expenseReminderSchema.safeParse(enabled);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0].message };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { success: false, error: UNAUTHORIZED_ERROR };
+    }
+
+    const { error } = await supabase
+      .from("settings")
+      .update({ expense_reminder_enabled: parsed.data })
+      .eq("user_id", user.id)
+      .select()
+      .single();
+    if (error) {
+      console.error("[settings]", error);
+      return { success: false, error: UNEXPECTED_ERROR };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("[settings] unexpected error", error);
+    return { success: false, error: UNEXPECTED_ERROR };
+  }
+}

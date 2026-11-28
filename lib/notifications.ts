@@ -138,6 +138,32 @@ export function buildNotificationEmail(
   return { subject, text };
 }
 
+/**
+ * 家計簿リマインドメール（requirements.md F-14、design.md 7章「家計簿リマインド」）。
+ * 本文には利用者が入力した文字列を一切含めない（通知先の悪用でも、攻撃者が
+ * 制御できる文面を第三者へ送れないようにする。Issue #18）
+ */
+export function buildExpenseReminderEmail(
+  today: string,
+  appUrl: string,
+): NotificationEmailContent {
+  const [, month, day] = today.split("-");
+  const dateLabel = `${Number(month)}/${Number(day)}`;
+  const inputUrl = `${appUrl.replace(/\/+$/, "")}/expenses?date=${today}`;
+
+  const text = [
+    `今日（${dateLabel}）の支出を記録しましょう。`,
+    "",
+    `記録する: ${inputUrl}`,
+    "",
+    "このメールが不要になった場合は、アプリの設定画面から家計簿リマインドをOFFにできます。",
+    "",
+    "※このメールに心当たりがない場合は、本文中のリンクを開かずに破棄してください（通知先は、アカウント所有者が設定したアドレスに送信されます）。",
+  ].join("\n");
+
+  return { subject: `【家計簿】${dateLabel} の支出を記録しましょう`, text };
+}
+
 export interface SendResult {
   success: boolean;
   error?: string;

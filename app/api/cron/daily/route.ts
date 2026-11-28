@@ -8,6 +8,7 @@ import {
   type NotificationItem,
 } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadAuthEmails, recipientKey } from "@/lib/supabase/auth-emails";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import type { Tables } from "@/lib/supabase/database.types";
 
@@ -264,10 +265,7 @@ async function sendDueNotifications(admin: AdminClient, today: string) {
       console.error(`[cron/daily] could not resolve email for user ${userId}`);
       continue;
     }
-    // ローカル部は大文字小文字を区別する実装があるため保持し、ドメインのみ
-    // 小文字化する（Owner@とowner@を同一視すると別人の通知内容が混ざる）
-    const at = email.lastIndexOf("@");
-    const key = email.slice(0, at + 1) + email.slice(at + 1).toLowerCase();
+    const key = recipientKey(email);
     recipients.set(key, [...(recipients.get(key) ?? []), ...items]);
   }
 
@@ -320,28 +318,4 @@ async function sendDueNotifications(admin: AdminClient, today: string) {
       }
     }
   }
-}
-
-// design.md 3章: 通知先メールの既定はauth.users.email。
-// 必要な利用者が全員見つかるか、最後のページに達するまで一覧取得する
-async function loadAuthEmails(
-  admin: AdminClient,
-  userIds: Set<string>,
-): Promise<Map<string, string>> {
-  const found = new Map<string, string>();
-  if (userIds.size === 0) return found;
-
-  const perPage = 1000;
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) {
-      console.error("[cron/daily] failed to list auth users", error);
-      break;
-    }
-    for (const user of data.users) {
-      if (user.email && userIds.has(user.id)) found.set(user.id, user.email);
-    }
-    if (found.size >= userIds.size || data.users.length < perPage) break;
-  }
-  return found;
 }
