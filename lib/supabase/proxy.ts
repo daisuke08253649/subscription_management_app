@@ -63,8 +63,16 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthEntryPath) {
     // ログイン済みで ?next= 付きのログイン画面を開いた場合も、戻り先へ送る
-    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
-    return NextResponse.redirect(new URL(next, request.url));
+    // new URL(next, base) はnextの形によっては別ホストを解釈しうるため使わず、
+    // 現在のURL（同じオリジン）のパスとクエリだけを差し替える
+    const next = new URL(
+      safeNextPath(request.nextUrl.searchParams.get("next")),
+      "http://localhost",
+    );
+    const url = request.nextUrl.clone();
+    url.pathname = next.pathname;
+    url.search = next.search;
+    return NextResponse.redirect(url);
   }
 
   return supabaseResponse;

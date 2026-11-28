@@ -22,6 +22,10 @@ export function safeNextPath(value: unknown): string {
     return "/";
   }
   if (url.origin !== base) return "/";
+  // "/a/..//evil.example" のようにドットセグメントの解決後に "//" で始まる形に
+  // なる場合がある。返した値を別の場所でURLとして解釈すると外部ホストになるため、
+  // 正規化後のパスも検証する
+  if (url.pathname.startsWith("//") || url.pathname.includes("\\")) return "/";
   if (url.pathname === "/auth" || url.pathname.startsWith("/auth/")) return "/";
 
   return `${url.pathname}${url.search}`;
