@@ -36,10 +36,15 @@ export function ConfirmDialog({ request, onClose }: ConfirmDialogProps) {
         if (!open) onClose();
       }}
     >
-      <AlertDialogContent>
+      {/* 支出のメモは最大200文字のため、横向きのスマホなど低い画面でもボタンが
+          画面外に出ないよう、components/ui/dialog.tsx と同じく高さを画面内に収めて
+          スクロールさせる */}
+      <AlertDialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{request?.title}</AlertDialogTitle>
-          <AlertDialogDescription>{request?.description}</AlertDialogDescription>
+          <AlertDialogDescription className="break-words">
+            {request?.description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>キャンセル</AlertDialogCancel>
