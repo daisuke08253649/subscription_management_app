@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createCard, deleteCard, updateCard } from "@/actions/cards";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -17,6 +18,7 @@ export function CardManagement({ cards }: CardManagementProps) {
   const [newCardName, setNewCardName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const router = useRouter();
   const newCardId = useId();
 
@@ -39,14 +41,17 @@ export function CardManagement({ cards }: CardManagementProps) {
     });
   }
 
-  function handleDelete(cardId: string) {
-    if (
-      !window.confirm(
-        "このカードを削除します。紐づくサブスクの支払いカードは未設定に戻ります。よろしいですか？",
-      )
-    ) {
-      return;
-    }
+  // Issue #36: 削除前にアプリ内のダイアログで確認する
+  function requestDelete(card: Pick<Tables<"cards">, "id" | "name">) {
+    setConfirm({
+      title: "カードを削除しますか？",
+      description: `「${card.name}」を削除します。このカードを使っているサブスクの支払いカードは未設定に戻ります。`,
+      confirmLabel: "削除する",
+      onConfirm: () => runDelete(card.id),
+    });
+  }
+
+  function runDelete(cardId: string) {
     setError(null);
     startTransition(async () => {
       const result = await deleteCard(cardId);
@@ -127,7 +132,7 @@ export function CardManagement({ cards }: CardManagementProps) {
                       size="sm"
                       variant="ghost"
                       disabled={isPending}
-                      onClick={() => handleDelete(card.id)}
+                      onClick={() => requestDelete(card)}
                     >
                       削除
                     </Button>
@@ -154,6 +159,7 @@ export function CardManagement({ cards }: CardManagementProps) {
       </form>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }
