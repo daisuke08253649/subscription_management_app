@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { useRouter } from "next/navigation";
 import { deleteExpense } from "@/actions/expenses";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
 import { ExpenseChart } from "@/components/ExpenseChart";
 import {
   ExpenseFormModal,
@@ -68,6 +69,7 @@ export function ExpensesPage({
 }: ExpensesPageProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [modal, setModal] = useState<ModalState>(
     initialFormDate
       ? { mode: "create", defaultDate: initialFormDate }
@@ -99,10 +101,18 @@ export function ExpensesPage({
     setModal({ mode: "create", defaultDate });
   }
 
-  function handleDelete(id: string) {
-    if (!window.confirm("この支出を削除します。よろしいですか？")) {
-      return;
-    }
+  // Issue #36: 削除前にアプリ内のダイアログで確認する（どの記録かが分かるよう日付・金額・メモを出す）
+  function requestDelete(expense: ExpenseItem) {
+    const memo = expense.memo ? `「${expense.memo}」` : "";
+    setConfirm({
+      title: "支出を削除しますか？",
+      description: `${formatDayLabel(expense.spent_on)} ${formatYen(expense.amount)}${memo}の記録を削除します。元に戻せません。`,
+      confirmLabel: "削除する",
+      onConfirm: () => runDelete(expense.id),
+    });
+  }
+
+  function runDelete(id: string) {
     startTransition(async () => {
       const result = await deleteExpense(id);
       if (!result.success) {
@@ -193,7 +203,7 @@ export function ExpensesPage({
                   variant="ghost"
                   size="sm"
                   disabled={isPending}
-                  onClick={() => handleDelete(expense.id)}
+                  onClick={() => requestDelete(expense)}
                 >
                   削除
                 </Button>
@@ -211,6 +221,8 @@ export function ExpensesPage({
         defaultDate={modal.mode === "create" ? modal.defaultDate : defaultDate}
         expense={modal.mode === "edit" ? modal.expense : undefined}
       />
+
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }

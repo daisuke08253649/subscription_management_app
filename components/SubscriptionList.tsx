@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelSubscription, deleteSubscription } from "@/actions/subscriptions";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { getTodayJST } from "@/lib/date";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -53,6 +54,7 @@ export function SubscriptionList({
   onEdit,
 }: SubscriptionListProps) {
   const [isPending, startTransition] = useTransition();
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const router = useRouter();
 
   if (subscriptions.length === 0) {
@@ -63,12 +65,18 @@ export function SubscriptionList({
     );
   }
 
-  function handleCancel(id: string) {
-    // 解約すると一覧（status=activeのみ表示）から消え、現時点では復元UIも
-    // 無いため、誤操作での解約を防ぐ確認を挟む
-    if (!window.confirm("このサブスクを解約します。よろしいですか？")) {
-      return;
-    }
+  // 解約すると一覧（status=activeのみ表示）から消え、現時点では復元UIも
+  // 無いため、誤操作での解約を防ぐ確認を挟む（Issue #36: アプリ内のダイアログで確認）
+  function requestCancel(sub: SubscriptionWithCard) {
+    setConfirm({
+      title: "サブスクを解約しますか？",
+      description: `「${sub.service_name}」を解約済みにし、一覧から外します。`,
+      confirmLabel: "解約する",
+      onConfirm: () => runCancel(sub.id),
+    });
+  }
+
+  function runCancel(id: string) {
     startTransition(async () => {
       const result = await cancelSubscription(id);
       if (!result.success) {
@@ -79,10 +87,16 @@ export function SubscriptionList({
     });
   }
 
-  function handleDelete(id: string) {
-    if (!window.confirm("このサブスクを削除します。よろしいですか？")) {
-      return;
-    }
+  function requestDelete(sub: SubscriptionWithCard) {
+    setConfirm({
+      title: "サブスクを削除しますか？",
+      description: `「${sub.service_name}」を削除します。支払い履歴も削除され、元に戻せません。`,
+      confirmLabel: "削除する",
+      onConfirm: () => runDelete(sub.id),
+    });
+  }
+
+  function runDelete(id: string) {
     startTransition(async () => {
       const result = await deleteSubscription(id);
       if (!result.success) {
@@ -94,64 +108,67 @@ export function SubscriptionList({
   }
 
   return (
-    <ul className="divide-y divide-border">
-      {subscriptions.map((sub) => (
-        <li key={sub.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 font-medium">
-              <span className="truncate">{sub.service_name}</span>
-              {sub.is_trial ? (
-                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
-                  トライアル中
-                </span>
-              ) : null}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {formatCycle(sub)}・次回請求 {formatBillingDate(sub.next_billing_date)}
-              {sub.cards ? `・${sub.cards.name}` : ""}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p className="tabular-nums">{formatYen(sub.amount)}</p>
-            <div className="flex flex-wrap gap-1">
-              {isHttpUrl(sub.cancel_url) ? (
-                <Button asChild variant="ghost" size="sm">
-                  <a href={sub.cancel_url} target="_blank" rel="noopener noreferrer">
-                    解約ページ
-                  </a>
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => onEdit(sub)}
-              >
-                編集
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => handleCancel(sub.id)}
-              >
-                解約
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => handleDelete(sub.id)}
-              >
-                削除
-              </Button>
+    <>
+      <ul className="divide-y divide-border">
+        {subscriptions.map((sub) => (
+          <li key={sub.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-medium">
+                <span className="truncate">{sub.service_name}</span>
+                {sub.is_trial ? (
+                  <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                    トライアル中
+                  </span>
+                ) : null}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatCycle(sub)}・次回請求 {formatBillingDate(sub.next_billing_date)}
+                {sub.cards ? `・${sub.cards.name}` : ""}
+              </p>
             </div>
-          </div>
-        </li>
-      ))}
-    </ul>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p className="tabular-nums">{formatYen(sub.amount)}</p>
+              <div className="flex flex-wrap gap-1">
+                {isHttpUrl(sub.cancel_url) ? (
+                  <Button asChild variant="ghost" size="sm">
+                    <a href={sub.cancel_url} target="_blank" rel="noopener noreferrer">
+                      解約ページ
+                    </a>
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => onEdit(sub)}
+                >
+                  編集
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => requestCancel(sub)}
+                >
+                  解約
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => requestDelete(sub)}
+                >
+                  削除
+                </Button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+    </>
   );
 }
