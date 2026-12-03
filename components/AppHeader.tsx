@@ -1,18 +1,14 @@
 import Link from "next/link";
 import { logout } from "@/actions/auth";
-import { SectionSwitch, type Section } from "@/components/SectionSwitch";
+import { SectionSwitch } from "@/components/SectionSwitch";
 import { Button } from "@/components/ui/button";
-
-interface AppHeaderProps {
-  /** 表示中の画面。切り替えスイッチのつまみをこちら側に置く */
-  active: Section;
-}
 
 /**
  * サブスク画面と家計簿画面で共通のヘッダー（Issue #34）。
- * 1行目にアプリ名と設定・ログアウト、その下にサブスク／家計簿の切り替えスイッチを置く
+ * 1行目にアプリ名と設定・ログアウト、その下にサブスク／家計簿の切り替えスイッチを置く。
+ * app/(main)/layout.tsx から表示し、画面を移動しても作り直されない
  */
-export function AppHeader({ active }: AppHeaderProps) {
+export function AppHeader() {
   return (
     <header className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -28,7 +24,7 @@ export function AppHeader({ active }: AppHeaderProps) {
           </form>
         </div>
       </div>
-      <SectionSwitch active={active} />
+      <SectionSwitch />
     </header>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import {
   SubscriptionList,
   type SubscriptionWithCard,
@@ -42,8 +41,8 @@ export function SubscriptionsPage({
   const [formSessionId, setFormSessionId] = useState(0);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <AppHeader active="subscriptions" />
+    // 外枠とヘッダーは共通レイアウト（app/(main)/layout.tsx）が持つ
+    <>
 
       <SubscriptionTotals monthlyTotal={monthlyTotal} yearlyTotal={yearlyTotal} />
 
@@ -80,6 +79,6 @@ export function SubscriptionsPage({
         cards={cards}
         subscription={modal.mode === "edit" ? modal.subscription : undefined}
       />
-    </div>
+    </>
   );
 }
