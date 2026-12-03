@@ -23,10 +23,20 @@ export function SectionSwitch() {
   const pathname = usePathname();
   const active: Section = pathname.startsWith("/expenses") ? "expenses" : "subscriptions";
 
-  // 押した瞬間につまみを動かすため、遷移の完了を待たずに選択先を覚えておく。
-  // 押したときのURLと結び付け、URLが変わったら（遷移完了・戻る等）URLの判定に戻す
-  const [pending, setPending] = useState<{ to: Section; from: string } | null>(null);
-  const selected = pending !== null && pending.from === pathname ? pending.to : active;
+  // 押した瞬間につまみを動かすため、遷移の完了を待たずに選択先を覚えておく
+  const [pending, setPending] = useState<Section | null>(null);
+
+  // URLが変わったら（遷移完了・戻る・進む）、覚えていた選択先を捨ててURLの判定に戻す。
+  // 捨てずに残すと、ブラウザの「戻る」で押す前のURLに戻ったときに古い選択先が
+  // 再び使われ、表示中の画面と違う側がハイライトされてしまう（Codexレビュー指摘）。
+  // 表示中の値が変わったときに state を合わせる React 公式の書き方（描画中に更新）
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setPending(null);
+  }
+
+  const selected = pending ?? active;
   const selectedIndex = SECTIONS.findIndex((s) => s.key === selected);
 
   return (
@@ -50,7 +60,7 @@ export function SectionSwitch() {
             key={section.key}
             href={section.href}
             aria-current={isCurrent ? "page" : undefined}
-            onClick={() => setPending({ to: section.key, from: pathname })}
+            onClick={() => setPending(section.key)}
             className={cn(
               "relative z-10 rounded-full py-1.5 text-center text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isSelected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
