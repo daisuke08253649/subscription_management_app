@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { AppHeader } from "@/components/AppHeader";
 import { useRouter } from "next/navigation";
 import { deleteExpense } from "@/actions/expenses";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
@@ -124,8 +123,8 @@ export function ExpensesPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <AppHeader active="expenses" />
+    // 外枠とヘッダーは共通レイアウト（app/(main)/layout.tsx）が持つ
+    <>
 
       <div className="flex items-center justify-between">
         <Button asChild variant="outline" size="sm">
@@ -223,6 +222,6 @@ export function ExpensesPage({
       />
 
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
-    </div>
+    </>
   );
 }
