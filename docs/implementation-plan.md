@@ -155,7 +155,6 @@
 ### T3-1: エクスポートAPI + 設定画面（導線のみ） ⏱4時間 🤖AI
 **作業内容**:
 - `/api/export/csv`：表計算用にCSVで出力。セッション検証は同様
-- `/api/export/payment-history-csv`：支払い履歴をCSVで出力（JSON廃止に伴い追加、#41）
 - `app/settings/page.tsx`をエクスポート導線のみで先行作成（通知設定・カード管理はPhase 6で追加）
 
 **依存**: T2-4完了後
