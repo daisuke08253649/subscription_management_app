@@ -175,7 +175,7 @@ Route Handlerは以下2用途のみに限定する。
 |---|---|---|
 | 日次バッチ | `/api/cron/daily` | Vercel Cronから叩く必要があり、Server Actionsでは呼べない |
 | 家計簿リマインド | `/api/cron/expense-reminder` | 同上（21時のCron、§6.1） |
-| エクスポート | `/api/export/json`, `/api/export/csv`, `/api/export/expenses-csv` | ブラウザのファイルダウンロードとして扱いたく、Server Actionsのレスポンスより素直 |
+| エクスポート | `/api/export/csv`, `/api/export/payment-history-csv`, `/api/export/expenses-csv` | ブラウザのファイルダウンロードとして扱いたく、Server Actionsのレスポンスより素直 |
 
 ### エンドポイントの保護
 
@@ -188,7 +188,7 @@ if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
 }
 ```
 
-`/api/export/json`・`/api/export/csv`はCronと異なりブラウザから呼ばれるため、Supabaseのセッション（Cookie）を検証し、未ログイン時は401を返す。CRON_SECRETの検証対象は`/api/cron/*`（`daily`・`expense-reminder`）。
+`/api/export/csv`・`/api/export/payment-history-csv`・`/api/export/expenses-csv`はCronと異なりブラウザから呼ばれるため、Supabaseのセッション（Cookie）を検証し、未ログイン時は401を返す。CRON_SECRETの検証対象は`/api/cron/*`（`daily`・`expense-reminder`）。
 
 > Vercel公式ドキュメント上も「Cronの呼び出しは稀に重複しうる（best-effort delivery）」と明記されており、§6で採用した冪等な設計（`notification_logs`のユニーク制約・繰り越しのwhileループ）は、この重複呼び出しに対する備えとしても機能する。
 
@@ -325,8 +325,8 @@ app/
   api/
     cron/daily/route.ts         # 日次バッチ
     cron/expense-reminder/route.ts  # 家計簿リマインド（21時）
-    export/json/route.ts
     export/csv/route.ts
+    export/payment-history-csv/route.ts
     export/expenses-csv/route.ts
 actions/
   subscriptions.ts              # createSubscription / updateSubscription / cancelSubscription / deleteSubscription
