@@ -56,6 +56,9 @@ export default async function SettingsPage() {
             <a href="/api/export/csv">サブスクをCSVで</a>
           </Button>
           <Button asChild variant="outline">
+            <a href="/api/export/payment-history-csv">支払い履歴をCSVで</a>
+          </Button>
+          <Button asChild variant="outline">
             <a href="/api/export/expenses-csv">家計簿をCSVで</a>
           </Button>
         </div>
