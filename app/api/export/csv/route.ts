@@ -36,8 +36,7 @@ function statusLabel(status: Tables<"subscriptions">["status"]): string {
 }
 
 /**
- * 表計算用にCSVで書き出す（requirements.md F-7）。全項目を網羅するJSONとは
- * 異なり、人が開いて見る用途のため読みやすい形（カード名を解決、周期・
+ * 表計算用にCSVで書き出す（requirements.md F-7）。人が開いて見る用途のため読みやすい形（カード名を解決、周期・
  * ステータスを日本語ラベル化）にする。design.md 5章: 未ログイン時は401
  */
 export async function GET() {
