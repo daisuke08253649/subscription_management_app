@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
   ChartContainer,
@@ -44,7 +44,7 @@ interface ExpenseChartProps {
 }
 
 /**
- * 支出の推移（design.md 8章「支出推移グラフ」）。日別／月別を切り替え、常に線は1本
+ * 支出の推移（design.md 8章「支出推移グラフ」）。日別／月別を切り替え、常に1系列（棒グラフ）
  */
 export function ExpenseChart({
   month,
@@ -95,7 +95,7 @@ export function ExpenseChart({
 
       {hasData ? (
         <ChartContainer config={chartConfig} className="h-48 w-full">
-          <LineChart data={points} margin={{ left: 8, right: 16, top: 8 }}>
+          <BarChart data={points} margin={{ left: 8, right: 16, top: 8 }}>
             <CartesianGrid vertical={false} />
             <XAxis
               dataKey="key"
@@ -127,26 +127,19 @@ export function ExpenseChart({
                 />
               }
             />
-            <Line
+            <Bar
               dataKey="total"
-              type="linear"
-              stroke="var(--color-total)"
-              strokeWidth={2}
-              // 日別は点が多いため線のみ。ただし月初（今日までで1日分しかない）は
-              // 線分にならず何も見えなくなるため、点が1つのときは常に点を描く
-              dot={
-                mode === "monthly" || points.length === 1
-                  ? { r: 3, fill: "var(--color-total)" }
-                  : false
-              }
+              fill="var(--color-total)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={40}
               isAnimationActive={false}
             />
-          </LineChart>
+          </BarChart>
         </ChartContainer>
       ) : null}
       {hasData && mode === "monthly" && monthlyTotals.length === 1 ? (
         <p className="text-xs text-muted-foreground">
-          来月以降に推移の線が伸びていきます
+          来月以降、棒が増えていきます
         </p>
       ) : null}
       {hasData ? null : (

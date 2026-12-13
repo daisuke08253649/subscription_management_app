@@ -1,6 +1,6 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -27,15 +27,15 @@ interface PaymentChartProps {
 }
 
 /**
- * 月ごとの実際の請求額の推移（design.md 8章、折れ線1本）。
+ * 月ごとの実際の請求額の推移（design.md 8章、棒グラフ1系列）。
  * 履歴は繰り越し（日次バッチ）の初回実行から蓄積されるため、
- * 最初は空・データ点1つの状態になる
+ * 最初は空・棒1本の状態になる
  */
 export function PaymentChart({ data }: PaymentChartProps) {
   if (data.length === 0) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        請求の履歴はまだありません。請求日を過ぎると、ここに月ごとの推移が表示されます
+        請求の履歴はまだありません。請求日を過ぎると、ここに月ごとの請求額が表示されます
       </p>
     );
   }
@@ -46,7 +46,7 @@ export function PaymentChart({ data }: PaymentChartProps) {
         月ごとの請求額の推移
       </h2>
       <ChartContainer config={chartConfig} className="h-48 w-full">
-        <LineChart data={data} margin={{ left: 8, right: 16, top: 8 }}>
+        <BarChart data={data} margin={{ left: 8, right: 16, top: 8 }}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="month"
@@ -70,19 +70,18 @@ export function PaymentChart({ data }: PaymentChartProps) {
               />
             }
           />
-          <Line
+          <Bar
             dataKey="total"
-            type="linear"
-            stroke="var(--color-total)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: "var(--color-total)" }}
+            fill="var(--color-total)"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={40}
             isAnimationActive={false}
           />
-        </LineChart>
+        </BarChart>
       </ChartContainer>
       {data.length === 1 ? (
         <p className="text-xs text-muted-foreground">
-          次の請求月以降に推移の線が伸びていきます
+          次の請求月以降、棒が増えていきます
         </p>
       ) : null}
     </div>
