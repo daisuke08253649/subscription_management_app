@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createCard, deleteCard, updateCard } from "@/actions/cards";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
+import { RowActionsMenu } from "@/components/RowActionsMenu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -117,26 +118,19 @@ export function CardManagement({ cards }: CardManagementProps) {
               ) : (
                 <>
                   <span className="truncate">{card.name}</span>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isPending}
-                      onClick={() => startEdit(card)}
-                    >
-                      リネーム
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isPending}
-                      onClick={() => requestDelete(card)}
-                    >
-                      削除
-                    </Button>
-                  </div>
+                  <RowActionsMenu
+                    label={`${card.name}の操作`}
+                    disabled={isPending}
+                    actions={[
+                      { label: "リネーム", onSelect: () => startEdit(card) },
+                      {
+                        label: "削除",
+                        onSelect: () => requestDelete(card),
+                        destructive: true,
+                        separatorBefore: true,
+                      },
+                    ]}
+                  />
                 </>
               )}
             </li>

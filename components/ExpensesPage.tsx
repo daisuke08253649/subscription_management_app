@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { deleteExpense } from "@/actions/expenses";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
 import { ExpenseChart } from "@/components/ExpenseChart";
+import { RowActionsMenu } from "@/components/RowActionsMenu";
 import {
   ExpenseFormModal,
   type ExpenseItem,
@@ -185,27 +186,25 @@ export function ExpensesPage({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <p className="tabular-nums">{formatYen(expense.amount)}</p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
+                <RowActionsMenu
+                  label={`${formatDayLabel(expense.spent_on)}の支出の操作`}
                   disabled={isPending}
-                  onClick={() => {
-                    setFormSessionId((id) => id + 1);
-                    setModal({ mode: "edit", expense });
-                  }}
-                >
-                  編集
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => requestDelete(expense)}
-                >
-                  削除
-                </Button>
+                  actions={[
+                    {
+                      label: "編集",
+                      onSelect: () => {
+                        setFormSessionId((id) => id + 1);
+                        setModal({ mode: "edit", expense });
+                      },
+                    },
+                    {
+                      label: "削除",
+                      onSelect: () => requestDelete(expense),
+                      destructive: true,
+                      separatorBefore: true,
+                    },
+                  ]}
+                />
               </div>
             </li>
           ))}
