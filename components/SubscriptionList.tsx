@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelSubscription, deleteSubscription } from "@/actions/subscriptions";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
-import { Button } from "@/components/ui/button";
+import { RowActionsMenu } from "@/components/RowActionsMenu";
 import { getTodayJST } from "@/lib/date";
 import type { Tables } from "@/lib/supabase/database.types";
 
@@ -128,42 +128,23 @@ export function SubscriptionList({
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="tabular-nums">{formatYen(sub.amount)}</p>
-              <div className="flex flex-wrap gap-1">
-                {isHttpUrl(sub.cancel_url) ? (
-                  <Button asChild variant="ghost" size="sm">
-                    <a href={sub.cancel_url} target="_blank" rel="noopener noreferrer">
-                      解約ページ
-                    </a>
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => onEdit(sub)}
-                >
-                  編集
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => requestCancel(sub)}
-                >
-                  解約
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => requestDelete(sub)}
-                >
-                  削除
-                </Button>
-              </div>
+              <RowActionsMenu
+                label={`${sub.service_name}の操作`}
+                disabled={isPending}
+                actions={[
+                  ...(isHttpUrl(sub.cancel_url)
+                    ? [{ label: "解約ページを開く", href: sub.cancel_url }]
+                    : []),
+                  { label: "編集", onSelect: () => onEdit(sub) },
+                  { label: "解約", onSelect: () => requestCancel(sub) },
+                  {
+                    label: "削除",
+                    onSelect: () => requestDelete(sub),
+                    destructive: true,
+                    separatorBefore: true,
+                  },
+                ]}
+              />
             </div>
           </li>
         ))}
