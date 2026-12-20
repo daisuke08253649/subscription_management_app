@@ -92,8 +92,10 @@ export function ExpenseFormModal({
         >
           {isEdit ? <input type="hidden" name="id" value={expense.id} /> : null}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
+          {/* 狭い画面（スマホ）では、日付入力欄が列の幅に収まらず金額欄に重なるため縦に並べる。
+              横に並べるのは sm 以上。列の中身が幅を押し広げないよう min-w-0 も付ける */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="spent_on">日付</Label>
               <Input
                 id="spent_on"
@@ -105,7 +107,7 @@ export function ExpenseFormModal({
                 required
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="amount">金額（円）</Label>
               <Input
                 id="amount"
