@@ -127,4 +127,14 @@
   html {
     @apply font-sans;
   }
+  /* iOS Safariの日付入力欄は、ネイティブの見た目のままだと指定した幅に収まらず
+     ダイアログからはみ出すため、見た目を解除する（Issue #52） */
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  /* 見た目を解除すると日付が中央寄せになるため、他の入力欄と揃える */
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
