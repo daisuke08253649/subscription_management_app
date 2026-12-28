@@ -36,19 +36,6 @@ function formatBillingDate(dateStr: string): string {
   return `${yearPrefix}${Number(month)}月${Number(day)}日`;
 }
 
-function formatCycle(sub: Pick<Tables<"subscriptions">, "cycle" | "cycle_days">): string {
-  switch (sub.cycle) {
-    case "monthly":
-      return "月額";
-    case "yearly":
-      return "年額";
-    case "weekly":
-      return "週額";
-    case "custom_days":
-      return `${sub.cycle_days}日ごと`;
-  }
-}
-
 export function SubscriptionList({
   subscriptions,
   onEdit,
@@ -111,7 +98,7 @@ export function SubscriptionList({
     <>
       <ul className="divide-y divide-border">
         {subscriptions.map((sub) => (
-          <li key={sub.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <li key={sub.id} className="flex items-center justify-between gap-3 py-4">
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-medium">
                 <span className="truncate">{sub.service_name}</span>
@@ -122,11 +109,10 @@ export function SubscriptionList({
                 ) : null}
               </p>
               <p className="text-sm text-muted-foreground">
-                {formatCycle(sub)}・次回請求 {formatBillingDate(sub.next_billing_date)}
-                {sub.cards ? `・${sub.cards.name}` : ""}
+                次回請求 {formatBillingDate(sub.next_billing_date)}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="flex shrink-0 items-center gap-2">
               <p className="tabular-nums">{formatYen(sub.amount)}</p>
               <RowActionsMenu
                 label={`${sub.service_name}の操作`}
